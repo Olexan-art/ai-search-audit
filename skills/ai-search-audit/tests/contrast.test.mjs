@@ -11,8 +11,8 @@ test("WCAG AA contrast for every token pair, light and dark", () => {
   assert.deepEqual(bad, []);
 });
 
-test("light by default whatever the system prefers; dark only from the toggle or #theme=dark", () => {
-  assert.ok(!(CSS + CSS_EXTRA).includes("prefers-color-scheme"));
+test("the theme follows the system until the toggle or #theme= picks one", () => {
+  assert.match(CSS, /@media \(prefers-color-scheme:dark\)\{:root:not\(\[data-theme\]\)\{[^}]*color-scheme:dark/);
   assert.match(/:root\{([^}]*)\}/.exec(CSS)[1], /color-scheme:light/);
   assert.match(CSS, /:root\[data-theme="dark"\]\{[^}]*color-scheme:dark/);
 });

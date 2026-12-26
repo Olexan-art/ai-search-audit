@@ -1,6 +1,6 @@
 # AI Search Audit Lite: https://www.getlooploop.com/es/vectorscope
 
-Fragmentado semántico de tu página — Vectorscope · checked 17 Oct 2026 · skill 2.109
+Fragmentado semántico de tu página — Vectorscope · checked 17 Oct 2026 · skill 2.114
 
 **Nothing hides text from AI** · 18 problems (blocking 0, high 0, medium 7, low 11)
 
@@ -215,10 +215,10 @@ The script and the agent disagree on #11 and #13: #11 low score, generic text; #
 
 ## What this check cannot see
 
-- Descriptions of each problem and directions to fix it: [Full version from GetLoopLoop](https://www.getlooploop.com)
+- Descriptions of each problem and directions to fix it: [The full skill, ai-search-audit-full](https://github.com/Olexan-art/ai-search-audit-full)
 - What real assistants (ChatGPT, Gemini, Perplexity) say about your brand and reviews: [Brandscope](https://www.getlooploop.com/brandscope) · [Reviewscope](https://www.getlooploop.com/reviewscope)
 - How their answers change from day to day: [AI answer volatility](https://www.getlooploop.com/ai-volatility)
 - How AI groups your text by meaning (embeddings): [Vectorscope](https://www.getlooploop.com/vectorscope)
 - Search Console data, real-user speed, sites over 50 pages, tracking over time: [GetLoopLoop](https://www.getlooploop.com)
 
-Full report with explanations: https://www.getlooploop.com
+Full report with explanations: https://github.com/Olexan-art/ai-search-audit-full

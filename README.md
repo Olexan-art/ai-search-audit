@@ -2,11 +2,11 @@ English · [Українська](README.uk.md) · [Polski](README.pl.md)
 
 # AI Search Audit Lite
 
-AI Search Audit Lite **2.113**, an Agent Skill from [GetLoopLoop](https://www.getlooploop.com) for claude.ai and the Claude desktop app, Claude Code, Codex, opencode, Hermes Agent and other agents that load `SKILL.md` skills. Versions count in thousandths (2.101, 2.102, …), so the first number moves only on a breaking change.
+AI Search Audit Lite **2.114**, an Agent Skill from [GetLoopLoop](https://www.getlooploop.com) for claude.ai and the Claude desktop app, Claude Code, Codex, opencode, Hermes Agent and other agents that load `SKILL.md` skills. Versions count in thousandths (2.101, 2.102, …), so the first number moves only on a breaking change.
 
-Before Google, Bing or an AI assistant can show or quote a page, a crawler has to be allowed in, the page has to say what it is, and the text has to survive the machine's reading. `ai-search-audit` checks one public page against the standard, published rules for all three, adds three readings only an AI can make (the questions people ask, how the agent's own model describes the brand, and what it believes about the brand's reviews), and draws the result as one report: six status tiles, a map of the page built from its real document with every problem marked where it is, the biggest problems, the bots in robots.txt, the Google and Bing checklist, the language versions, where the text goes on its way to an AI retriever, and, at the bottom, how generated the text sounds. The report reads in English, Ukrainian or Polish.
+Before Google, Bing or an AI assistant can show or quote a page, a crawler has to be allowed in, the page has to say what it is, and the text has to survive the machine's reading. `ai-search-audit` checks one public page against the standard, published rules for all three, adds three readings only an AI can make (the questions people ask, how the agent's own model describes the brand, and what it believes about the brand's reviews), and draws the result as one report: the result and the three problems to review first, then, folded, a map of the page built from its real document with every problem marked where it is, the bots in robots.txt, the Google and Bing checklist, the language versions, where the text goes on its way to an AI retriever, how generated the text sounds, and the method last. The report reads in English, Ukrainian or Polish.
 
-Lite is a picture of the problems: each one is a short label, a severity and a place. It does not describe the problems or say how to fix them. A full version with explanations is available from [GetLoopLoop](https://www.getlooploop.com).
+**This is a quick check of one page.** Each problem is a short label, a severity and a place, with no description and no fix. For an SEO audit of a site or a page, use the main edition, [AI Search Audit Full](https://github.com/Olexan-art/ai-search-audit-full): it explains every problem, quotes the rule, gives a fix direction, reads up to 50 pages and keeps a history.
 
 ![AI Search Audit Lite on the Vectorscope page: the headline, the three cards, the findings to review first and where they are](docs/ai-search-audit-light-1280.png)
 
@@ -20,14 +20,14 @@ The scripts call no model and no embedding API. Every finding carries its layer:
 - **AI reading:** the [Vectorscope](https://www.getlooploop.com/vectorscope) core (passages, the 26-passage cap, where the text goes), plus a hero lede lost with a removed `<header>`, headings in hidden panels (`hidden="until-found"` is findable text, not hidden), loading placeholders, words glued in the h1, navigation inside the text, thin sections, cut-off teasers and repeated claims. An empty single-page-app shell is detected and rendered in a local Chrome on its own, and the sections that exist only after JavaScript are drawn dashed on the map.
 - **AI quotes it right:** FAQ markup against the visible text; **the questions people ask** (8 to 12 spoken questions the agent writes along the Voicescope's four axes, each judged complete, partial or missing against one passage, with a verbatim quote the script checks); **writing patterns** (the PatternScope's deterministic detectors: stock phrases, repeated sentence shapes, uniform openings, unchecked claims, with positions and a density per 1,000 words; signals, not an AI detector); **the target keyword** (`--keyword`, or one read off the h1: absent from title and h1, written two ways, confined to one section, most of the text off it, a promise with no figure).
 - **AI gets the brand right:** the agent's model answers Brandscope's five buyer questions from its own knowledge (no browsing; "doesn't know" allowed), and the script compares them with the page: a price or a count the page states differently, a fact the page lacks, a brand the model does not know. For reviews, the model states its belief about the brand's rating on Reviewscope's 12 platforms and one invented control platform; a rating for the control is a hallucination, and a rating with no source on the page is flagged; ratings shown on the page without markup are measured. This is one model's view: the web [Brandscope](https://www.getlooploop.com/brandscope) and [Reviewscope](https://www.getlooploop.com/reviewscope) ask three assistants.
-- **How generated the text sounds** (2.109, at the bottom of the report, the same block as the [Vectorscope skill](https://github.com/Olexan-art/getlooploop-skills)'s): the writing patterns' Pattern score, the words language models overuse counted beside it, and the agent's swap test, a `style.json` with one verdict per passage: specific, or generic enough to sit on a competitor's page with only the name changed, each with a verbatim quote the script checks. Passage by passage, the findings behind every point, and where the script and the agent disagree, both. Not an authorship detector, and the block says so.
+- **How generated the text sounds** (2.109, a section of the report, the same block as the [Vectorscope skill](https://github.com/Olexan-art/getlooploop-skills)'s): the writing patterns' Pattern score, the words language models overuse counted beside it, and the agent's swap test, a `style.json` with one verdict per passage: specific, or generic enough to sit on a competitor's page with only the name changed, each with a verbatim quote the script checks. Passage by passage, the findings behind every point, and where the script and the agent disagree, both. Not an authorship detector, and the block says so.
 - **Languages:** the hreflang set (self-reference, x-default, valid codes), each alternate fetched to see whether it links back, titles and descriptions compared across versions, html lang against hreflang, and **the same facts**: the numbers in each h2 section compared across the versions, aligned by section order.
 
-How generated the text sounds, at the bottom of the report:
+How generated the text sounds, a section of the report:
 
 ![How generated the text sounds: the Pattern score, the marker words, the swap test and every passage](docs/ai-search-audit-generated-1280.png)
 
-The same report in Ukrainian, in Polish, and with the dark theme switched on:
+The same report in Ukrainian, in Polish, and in the dark theme:
 
 ![AI Search Audit Lite in Ukrainian](docs/ai-search-audit-light-uk-1280.png)
 
@@ -35,17 +35,17 @@ The same report in Ukrainian, in Polish, and with the dark theme switched on:
 
 ![AI Search Audit Lite, dark theme](docs/ai-search-audit-dark-1280.png)
 
-MDN's HTTP caching guide fills all 26 passages; its last sections are merged into one zone on the map, and the links past the check's cap are counted. This run has only the swap test as a judgement file, so its brand card reads *not checked*:
+MDN's HTTP caching guide fills all 26 passages; its last sections are merged into one zone on the map, and the links past the check's cap are counted. This run has only the swap test as a judgement file, so its brand card reads *not checked* (a picture from 2.109, before the current layout):
 
 ![AI Search Audit Lite on MDN's HTTP caching guide](docs/ai-search-audit-mdn-1280.png)
 
-Every technical detail sits in one closed section, *All checks and technical details*: the status by area, the bots in robots.txt, the 35 Google and Bing checks, the language versions, the severity chart, where the text goes, the `<head>` and robots.txt rows, every finding, and what the check cannot see:
+Every technical detail sits in one closed section, *All checks and technical details*: the status by area, the bots in robots.txt, the 35 Google and Bing checks, the language versions, the severity chart, where the text goes, the `<head>` and robots.txt rows, and every finding. What the check cannot see is in the last section, *How this was checked*:
 
 ![AI Search Audit Lite with All checks and technical details opened](docs/ai-search-audit-details-1280.png)
 
 ## Examples
 
-Real runs in [`examples/`](examples), each as HTML, Markdown and JSON. The three getlooploop.com pages were read on 17 October 2026 (the same readings as the Full skill's example) and audited again on 18 October with 2.109; MDN and example.com were read on 18 October. The judgement files are in [`examples/ai-search-audit-judgement/`](examples/ai-search-audit-judgement), written by Claude Code running Claude Opus 5.5, which did not know GetLoopLoop from its own knowledge and said so. The reports open in English; add `#lang=uk` or `#lang=pl` to the address, or press UK or PL at the top.
+Real runs in [`examples/`](examples), each as HTML, Markdown and JSON. The three getlooploop.com pages were read on 17 October 2026 (the same readings as the Full skill's example) and audited again with 2.114; MDN and example.com were read and audited on 18 October with 2.109, so they show the earlier layout. The judgement files are in [`examples/ai-search-audit-judgement/`](examples/ai-search-audit-judgement), written by Claude Code running Claude Opus 5.5, which did not know GetLoopLoop from its own knowledge and said so. The reports open in English; add `#lang=uk` or `#lang=pl` to the address, or press UK or PL at the top.
 
 | Page | Problems | Blocking · high · medium · low | How generated it sounds | Among them |
 |---|---|---|---|---|
@@ -170,7 +170,7 @@ node dist/audit.mjs reading.json --questions questions.json --style style.json -
 node dist/audit.mjs reading.json --questions questions.json --style style.json --brand brand.json --reviews reviews.json --html report.html --md report.md --json export.json
 ```
 
-**Network:** the page, its site's `/robots.txt`, its sitemap (up to 5 child sitemaps), `/llms.txt`, up to 10 hreflang alternates, a HEAD (or a bodiless GET) of up to 30 links and up to 20 images, and one request each for the favicon, a path that does not exist, up to 3 URL variants, a Markdown copy, `ai-catalog.json` and a declared IndexNow key, plus one DNS lookup of the host and one RDAP request to rdap.org with the site's IP address; every cap is reported, never silent. **Outputs:** a self-contained `report.html` (EN | UK | PL, light by default with a dark theme on the toggle, no network requests, every piece of page text escaped), `report.md`, and `export.json` (`getlooploop/ai-search-audit@1`), which carries every finding with its layer, its evidence and the rules it rests on.
+**Network:** the page, its site's `/robots.txt`, its sitemap (up to 5 child sitemaps), `/llms.txt`, up to 10 hreflang alternates, a HEAD (or a bodiless GET) of up to 30 links and up to 20 images, and one request each for the favicon, a path that does not exist, up to 3 URL variants, a Markdown copy, `ai-catalog.json` and a declared IndexNow key, plus one DNS lookup of the host and one RDAP request to rdap.org with the site's IP address; every cap is reported, never silent. **Outputs:** a self-contained `report.html` (EN | UK | PL, light or dark as the system asks, with a toggle, no network requests, every piece of page text escaped), `report.md`, and `export.json` (`getlooploop/ai-search-audit@1`), which carries every finding with its layer, its evidence and the rules it rests on.
 
 ### This skill's own thresholds
 

@@ -22,8 +22,11 @@ test("the GetLoopLoop mark is the Vectorscope skill's, vendored, and small", asy
   assert.ok(GLL_MARK.startsWith("data:image/webp;base64,") && GLL_MARK.length < 12000, String(GLL_MARK.length));
 });
 
-test("the logo's glitch ships in the report script, off under reduced motion", async () => {
-  const { LOGO_GLITCH_JS } = await import("../scripts/lib/glitch.mjs");
-  assert.ok(LOGO_GLITCH_JS.includes("startLogoGlitch") && LOGO_GLITCH_JS.includes("prefers-reduced-motion"));
-  assert.ok(LOGO_GLITCH_JS.length < 6000, String(LOGO_GLITCH_JS.length));
+test("the shared look: weights up to 600, corners up to 8px, no gradient, no uppercase labels, no logo effect", async () => {
+  const css = await import("../scripts/lib/css.mjs");
+  const { GENERATED_CSS } = await import("../scripts/vendor/vectorscope/generatedText.mjs");
+  const all = css.CSS + css.CSS_EXTRA + css.calmCss(GENERATED_CSS);
+  assert.deepEqual([...all.matchAll(/font(?:-weight)?:([789]00)/g)].map((m) => m[0]), []);
+  assert.deepEqual([...all.matchAll(/border-radius:(\d+)px/g)].map((m) => Number(m[1])).filter((n) => n > 8), []);
+  assert.ok(!/gradient\(|text-transform:uppercase|@keyframes/.test(all));
 });

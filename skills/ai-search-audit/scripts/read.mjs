@@ -8,10 +8,12 @@
 // of it went unchecked. An empty single-page-app shell is rendered on its own when a browser is found.
 //   node scripts/read.mjs <url> [--out reading.json] [--render] [--save-html page.html]
 //   node scripts/read.mjs <url> --html saved.html [--final-url <url>] [--robots saved-robots.txt]
+// Beside the reading it writes reading.passages.md, the passages alone: the file the agent reads.
 // A refusal still writes its reading, with ok:false and the code, and exits with code 2.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname as dirOf, join as joinPath } from "node:path";
+import { briefPathFor, passagesBrief } from "./lib/passagesBrief.mjs";
 import { reviewsTemplate } from "./lib/reviews.mjs";
 import { readAudit } from "./lib/reading.mjs";
 import { findBrowser } from "./vendor/vectorscope/render.mjs";
@@ -96,4 +98,9 @@ writeFileSync(args.out, JSON.stringify(reading, null, 2));
 // The reviews.json to fill in: every platform, this site's control among them, unnamed.
 if (reading.ok) writeFileSync(joinPath(dirOf(args.out), "reviews.template.json"), JSON.stringify(reviewsTemplate(reading.fetch.finalUrl), null, 2));
 summarise(reading, args.out);
+// The passages alone, for the agent to read: under a tenth of the reading (2.114).
+if (reading.ok) {
+  writeFileSync(briefPathFor(args.out), passagesBrief(reading));
+  console.log(`read this ${briefPathFor(args.out)} (never ${args.out}, it is for the script)`);
+}
 process.exit(reading.ok ? 0 : 2);

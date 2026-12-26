@@ -2,11 +2,11 @@
 
 # AI Search Audit Lite
 
-AI Search Audit Lite **2.113** to skill (Agent Skill) od [GetLoopLoop](https://www.getlooploop.com) dla claude.ai i aplikacji Claude na komputer, Claude Code, Codex, opencode, Hermes Agent i innych agentów, które wczytują skille w formacie `SKILL.md`. Wersje liczymy w tysięcznych (2.101, 2.102, …), więc pierwsza cyfra zmienia się tylko przy zmianie niezgodnej wstecz.
+AI Search Audit Lite **2.114** to skill (Agent Skill) od [GetLoopLoop](https://www.getlooploop.com) dla claude.ai i aplikacji Claude na komputer, Claude Code, Codex, opencode, Hermes Agent i innych agentów, które wczytują skille w formacie `SKILL.md`. Wersje liczymy w tysięcznych (2.101, 2.102, …), więc pierwsza cyfra zmienia się tylko przy zmianie niezgodnej wstecz.
 
-Zanim Google, Bing albo asystent AI pokaże lub zacytuje stronę, robot musi zostać wpuszczony, strona musi powiedzieć, czym jest, a tekst musi przetrwać maszynowe czytanie. `ai-search-audit` sprawdza jedną publiczną stronę według standardowych, opublikowanych reguł dla wszystkich trzech etapów, dodaje trzy odczyty, które może zrobić tylko AI (pytania, które zadają ludzie, jak własny model agenta opisuje markę i co sądzi o jej opiniach), i przedstawia wynik w jednym raporcie: sześć kafelków stanu, mapa strony zbudowana z jej prawdziwego dokumentu, na której każdy problem zaznaczono w jego miejscu, największe problemy, boty w robots.txt, lista kontrolna Google i Bing, wersje językowe, droga tekstu do retrievera AI, a na samym dole: na ile tekst brzmi jak wygenerowany. Raport można czytać po angielsku, ukraińsku lub polsku.
+Zanim Google, Bing albo asystent AI pokaże lub zacytuje stronę, robot musi zostać wpuszczony, strona musi powiedzieć, czym jest, a tekst musi przetrwać maszynowe czytanie. `ai-search-audit` sprawdza jedną publiczną stronę według standardowych, opublikowanych reguł dla wszystkich trzech etapów, dodaje trzy odczyty, które może zrobić tylko AI (pytania, które zadają ludzie, jak własny model agenta opisuje markę i co sądzi o jej opiniach), i przedstawia wynik w jednym raporcie: wynik i trzy problemy do przejrzenia w pierwszej kolejności, a dalej, w zwiniętych sekcjach, mapa strony zbudowana z jej prawdziwego dokumentu, na której każdy problem zaznaczono w jego miejscu, boty w robots.txt, lista kontrolna Google i Bing, wersje językowe, droga tekstu do retrievera AI, na ile tekst brzmi jak wygenerowany, i metoda na końcu. Raport można czytać po angielsku, ukraińsku lub polsku.
 
-Lite to obraz problemów: każdy ma krótką etykietę, poziom ważności i miejsce. Nie opisuje problemów i nie mówi, jak je naprawić. Pełna wersja z wyjaśnieniami jest dostępna w [GetLoopLoop](https://www.getlooploop.com).
+**To jest szybkie sprawdzenie jednej strony.** Każdy problem ma krótką etykietę, poziom ważności i miejsce, bez opisu i bez poprawki. Do audytu SEO serwisu lub strony wybierz główną edycję, [AI Search Audit Full](https://github.com/Olexan-art/ai-search-audit-full): objaśnia każdy problem, cytuje regułę, podaje kierunek poprawki, czyta do 50 stron i prowadzi historię.
 
 ![AI Search Audit Lite na stronie Vectorscope: nagłówek, trzy karty, ustalenia do przejrzenia w pierwszej kolejności i miejsca, w których je znaleziono](docs/ai-search-audit-light-1280.png)
 
@@ -23,11 +23,11 @@ Skrypty nie wywołują żadnego modelu ani API embeddingów. Każde ustalenie ma
 - **Na ile tekst brzmi jak wygenerowany** (2.109, na dole raportu, ten sam blok co w [skillu Vectorscope](https://github.com/Olexan-art/getlooploop-skills)): wskaźnik szablonowości ze schematów pisania, obok niego policzone słowa, których modele językowe nadużywają, oraz test podmiany od agenta, czyli plik `style.json` z jednym werdyktem na każdy fragment: konkretny albo na tyle ogólny, że mógłby stać na stronie konkurenta po zmianie samej nazwy, a przy każdym dosłowny cytat, który sprawdza skrypt. Fragment po fragmencie, ustalenia stojące za każdym punktem, a tam, gdzie skrypt i agent się nie zgadzają, oba zdania. Blok nie wykrywa autorstwa i mówi to wprost.
 - **Języki:** zestaw hreflang (odwołanie do siebie, x-default, poprawne kody), każda wersja alternatywna pobrana, by sprawdzić, czy linkuje z powrotem, title i opisy porównane między wersjami, html lang a hreflang oraz **te same fakty**: liczby w każdej sekcji h2 porównane między wersjami, zestawionymi według kolejności sekcji.
 
-Na ile tekst brzmi jak wygenerowany, na dole raportu:
+Na ile tekst brzmi jak wygenerowany, osobna sekcja raportu:
 
 ![Na ile tekst brzmi jak wygenerowany: wskaźnik szablonowości, słowa-markery, test podmiany i każdy fragment](docs/ai-search-audit-generated-1280.png)
 
-Ten sam raport po ukraińsku, po polsku i z włączonym ciemnym motywem:
+Ten sam raport po ukraińsku, po polsku i w ciemnym motywie:
 
 ![AI Search Audit Lite po ukraińsku](docs/ai-search-audit-light-uk-1280.png)
 
@@ -35,17 +35,17 @@ Ten sam raport po ukraińsku, po polsku i z włączonym ciemnym motywem:
 
 ![AI Search Audit Lite, ciemny motyw](docs/ai-search-audit-dark-1280.png)
 
-Przewodnik MDN o buforowaniu HTTP wypełnia wszystkie 26 fragmentów; jego ostatnie sekcje są na mapie połączone w jedną strefę, a linki ponad limit sprawdzania zostały policzone. W tym przebiegu jedynym plikiem ocen jest test podmiany, więc karta marki pokazuje *nie sprawdzono*:
+Przewodnik MDN o buforowaniu HTTP wypełnia wszystkie 26 fragmentów; jego ostatnie sekcje są na mapie połączone w jedną strefę, a linki ponad limit sprawdzania zostały policzone. W tym przebiegu jedynym plikiem ocen jest test podmiany, więc karta marki pokazuje *nie sprawdzono* (obraz z 2.109, sprzed obecnego układu):
 
 ![AI Search Audit Lite na przewodniku MDN o buforowaniu HTTP](docs/ai-search-audit-mdn-1280.png)
 
-Wszystkie szczegóły techniczne są w jednej zwiniętej sekcji, *Wszystkie testy i szczegóły techniczne*: stan według obszarów, boty w robots.txt, 35 testów Google i Bing, wersje językowe, wykres ważności, dokąd trafia tekst, wiersze `<head>` i robots.txt, wszystkie ustalenia oraz to, czego test nie widzi:
+Wszystkie szczegóły techniczne są w jednej zwiniętej sekcji, *Wszystkie testy i szczegóły techniczne*: stan według obszarów, boty w robots.txt, 35 testów Google i Bing, wersje językowe, wykres ważności, dokąd trafia tekst, wiersze `<head>` i robots.txt, i wszystkie ustalenia. Czego test nie widzi, mówi ostatnia sekcja, *Jak to sprawdzono*:
 
 ![AI Search Audit Lite z rozwiniętą sekcją wszystkich testów i szczegółów technicznych](docs/ai-search-audit-details-1280.png)
 
 ## Przykłady
 
-Prawdziwe przebiegi w [`examples/`](examples), każdy jako HTML, Markdown i JSON. Trzy strony getlooploop.com odczytano 17 października 2026 (te same odczyty co w przykładzie pełnego skilla) i ponownie zbadano 18 października wersją 2.109; MDN i example.com odczytano 18 października. Pliki ocen są w [`examples/ai-search-audit-judgement/`](examples/ai-search-audit-judgement); napisał je Claude Code z modelem Claude Opus 5.5, który nie znał GetLoopLoop z własnej wiedzy i tak powiedział. Raporty otwierają się po angielsku; dodaj do adresu `#lang=uk` lub `#lang=pl` albo kliknij UK lub PL na górze.
+Prawdziwe przebiegi w [`examples/`](examples), każdy jako HTML, Markdown i JSON. Trzy strony getlooploop.com odczytano 17 października 2026 (te same odczyty co w przykładzie pełnego skilla) i ponownie zbadano wersją 2.114; MDN i example.com odczytano i zbadano 18 października wersją 2.109, więc mają wcześniejszy układ. Pliki ocen są w [`examples/ai-search-audit-judgement/`](examples/ai-search-audit-judgement); napisał je Claude Code z modelem Claude Opus 5.5, który nie znał GetLoopLoop z własnej wiedzy i tak powiedział. Raporty otwierają się po angielsku; dodaj do adresu `#lang=uk` lub `#lang=pl` albo kliknij UK lub PL na górze.
 
 | Strona | Problemy | Blokujące · wysokie · średnie · niskie | Na ile brzmi jak wygenerowany | Wśród nich |
 |---|---|---|---|---|
@@ -170,7 +170,7 @@ node dist/audit.mjs reading.json --questions questions.json --style style.json -
 node dist/audit.mjs reading.json --questions questions.json --style style.json --brand brand.json --reviews reviews.json --html report.html --md report.md --json export.json
 ```
 
-**Sieć:** strona, `/robots.txt` jej witryny, jej sitemap (do 5 sitemap podrzędnych), `/llms.txt`, do 10 wersji alternatywnych hreflang, żądanie HEAD (lub GET bez treści) dla maksymalnie 30 linków i 20 obrazów oraz po jednym żądaniu dla favicony, ścieżki, która nie istnieje, maksymalnie 3 wariantów adresu, kopii w Markdownie, `ai-catalog.json` i zadeklarowanego klucza IndexNow, a do tego jedno zapytanie DNS o host i jedno żądanie RDAP do rdap.org z adresem IP witryny; każdy limit jest podawany w raporcie, żaden nie działa po cichu. **Wyniki:** samodzielny `report.html` (EN | UK | PL, domyślnie jasny, z ciemnym motywem na przełączniku, bez żądań sieciowych, każdy fragment tekstu strony zabezpieczony przez escapowanie), `report.md` oraz `export.json` (`getlooploop/ai-search-audit@1`), który zawiera każde ustalenie z jego warstwą, dowodami i regułami, na których się opiera.
+**Sieć:** strona, `/robots.txt` jej witryny, jej sitemap (do 5 sitemap podrzędnych), `/llms.txt`, do 10 wersji alternatywnych hreflang, żądanie HEAD (lub GET bez treści) dla maksymalnie 30 linków i 20 obrazów oraz po jednym żądaniu dla favicony, ścieżki, która nie istnieje, maksymalnie 3 wariantów adresu, kopii w Markdownie, `ai-catalog.json` i zadeklarowanego klucza IndexNow, a do tego jedno zapytanie DNS o host i jedno żądanie RDAP do rdap.org z adresem IP witryny; każdy limit jest podawany w raporcie, żaden nie działa po cichu. **Wyniki:** samodzielny `report.html` (EN | UK | PL, jasny lub ciemny, jak w systemie, z przełącznikiem, bez żądań sieciowych, każdy fragment tekstu strony zabezpieczony przez escapowanie), `report.md` oraz `export.json` (`getlooploop/ai-search-audit@1`), który zawiera każde ustalenie z jego warstwą, dowodami i regułami, na których się opiera.
 
 ### Własne progi tego skilla
 

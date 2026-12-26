@@ -1,7 +1,7 @@
 {
   "name": "ai-search-audit",
-  "description": "AI Search Audit Lite: standard search and AI-search checks that rest on published rules (access, robots.txt for search and AI crawlers, the Google and Bing checklist, structured data, language versions, the Vectorscope reading), as a visual report. The scripts call no model.",
-  "version": "2.113.0",
+  "description": "AI Search Audit Lite: a quick check of one page for search and AI search (access, robots.txt for search and AI crawlers, the Google and Bing checklist, structured data, language versions, the Vectorscope reading). For an SEO audit of a site or a page, with explanations and fixes, use ai-search-audit-full. The scripts call no model.",
+  "version": "2.114.0",
   "author": {
     "name": "GetLoopLoop",
     "url": "https://www.getlooploop.com"

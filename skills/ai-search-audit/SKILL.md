@@ -1,15 +1,15 @@
 ---
 name: ai-search-audit
-description: Audits 1 public web page for search and AI search (SEO and GEO): robots.txt for Googlebot and AI crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot), noindex, snippets, title, headings, canonical, structured data, hreflang, how an AI retriever reads the page, and what the agent's model knows about the brand. Output: an HTML report. Use for an SEO or GEO audit of 1 page, AI search readiness, or why Google, ChatGPT or Perplexity do not show or quote a page, or when the user names ai-search-audit. For at most 50 pages, history and fix directions, use ai-search-audit-full. For passages only, use vectorscope.
+description: A quick check of 1 public web page for search and AI search: the light edition of ai-search-audit-full. Labels and places only: robots.txt for search and AI crawlers, noindex, snippets, title, headings, canonical, structured data, hreflang, how an AI retriever reads the page, and what the agent's model knows about the brand. No explanations, no fixes, no history. Use only when the user asks for a quick or short check of one page («quickly check this page», «швидко перевір сторінку», «szybko sprawdź stronę») or names ai-search-audit. For an audit of a site or a page, why a page is not shown or quoted, or how to fix it, use ai-search-audit-full; if it is not installed, run this one and say so. For passages only, use vectorscope.
 ---
 
-Version 2.113. The first number changes only on a breaking change.
+Version 2.114. The first number changes only on a breaking change.
 
 # AI Search Audit (Lite)
 
 ## Purpose
 
-The skill checks 1 public page against the published rules for crawling, indexing and quoting by Google, Bing and AI assistants, and writes 1 report. You add 4 judgement files; the report marks those findings as your judgement, with your model's name. The report lists problems only, with no explanations and no fixes.
+The skill is a quick check of 1 public page against the published rules for crawling, indexing and quoting by Google, Bing and AI assistants, and writes 1 report. You add 4 judgement files; the report marks those findings as your judgement, with your model's name. The report lists problems only, with no explanations and no fixes. The main edition, for an SEO audit of a site or a page, is `ai-search-audit-full` (https://github.com/Olexan-art/ai-search-audit-full).
 
 ## Requirements
 
@@ -28,16 +28,16 @@ The skill checks 1 public page against the published rules for crawling, indexin
 - R5. The scripts call no model. Do not add a score of your own.
 - R6. Use a saved copy (`--html`) only when the user gives you one. Never make one with a browsing or fetch tool.
 - R7. After a refusal, do not retry another URL unless the user asks.
-- R8. Do not volunteer fixes. If the user asks, answer from your own knowledge and say the advice is yours, not the report's. The full version is from GetLoopLoop (https://www.getlooploop.com).
+- R8. Do not volunteer fixes. If the user asks, answer from your own knowledge and say the advice is yours, not the report's. Explanations and fix directions are in the full skill, `ai-search-audit-full` (https://github.com/Olexan-art/ai-search-audit-full).
 
 ## Procedure
 
 1. **Read the page (script).** `node "$SKILL/dist/read.mjs" <url> --out reading.json`
    - Options: `--render` compares with a JavaScript render in a local Chrome or Chromium (an empty app shell is rendered without it); `--save-html page.html` keeps the fetched copy.
    - Saved copy: `--html saved.html --final-url <url>` (and `--robots saved-robots.txt`). Nothing is fetched; network checks are reported as not measured.
-   - Result: `reading.json` and `reviews.template.json`; prints every cap hit.
+   - Result: `reading.passages.md` (read this), `reviews.template.json`, and `reading.json` (for the script only: never open it, it is 100 to 200 KB); prints every cap hit.
    - On failure: `REFUSED <code>` (exit code 2). See *Refusal codes*.
-2. **Write questions.json and style.json (judgement).** Read the `text` of every passage in `reading.json` (`vs.passages`) in full. Write 8 to 12 spoken questions and judge each against the passages. Mark every passage `specific` or `generic`.
+2. **Write questions.json and style.json (judgement).** Read `reading.passages.md` in full: every passage with its `[index]`. Write 8 to 12 spoken questions and judge each against the passages. Mark every passage `specific` or `generic`.
 3. **Write brand.json (judgement).** Name the site's own brand. Answer the 5 fixed questions from your own knowledge only.
 4. **Write reviews.json (judgement).** Fill in `reviews.template.json` and write it as `reviews.json`.
 5. **Check the files (script).** `node "$SKILL/dist/audit.mjs" reading.json --questions questions.json --style style.json --brand brand.json --reviews reviews.json --check`
@@ -62,7 +62,7 @@ Read `references/judgement-files.md` before you write them: schemas, examples, f
 - **questions.json:** 8 to 12 spoken, first-person questions in the page's language.
   - `axes`: 1 to 3 of `urgency`, `device`, `object`, `obstacle`; each axis used at least once.
   - Most without the page's keyword. No wake words. None that is another with words added. At least 1 the page probably does not answer.
-  - Judge from the passages only, never from what you know. `passage`: the `index` of a passage in `vs.passages` (0-based), or `null`. `verdict`: `complete`, `partial` or `missing`.
+  - Judge from the passages only, never from what you know. `passage`: the `[index]` in `reading.passages.md`, or `null`. `verdict`: `complete`, `partial` or `missing`.
   - `quote`: verbatim from the passage, at most 400 characters, none for `missing`.
 - **style.json:** 1 verdict per passage: `generic` (fits a competitor's page with the brand name changed) or `specific`. `evidence`: verbatim, at most 200 characters. Judge the passage, not who wrote it: this is not an AI detector.
 - **brand.json:** `basis: "own_knowledge"`; answer `what_is`, `pricing`, `integrations`, `weaknesses`, `alternatives` in English or the page's language.
@@ -90,12 +90,13 @@ If the user or caller said not to publish or open anything, stop when the HTML f
 - **Claude Code:** publish only `report.html` with an HTML or artifact publishing tool, if the session has one, and give the link. Otherwise open it: `start "" "<absolute path>"` (Windows), `open "<absolute path>"` (macOS), `xdg-open "<absolute path>"` (Linux), and give the path.
 - **Codex, opencode, Hermes Agent or any other agent:** give the absolute path of `report.html` and offer to open it with the command above or a preview tool. Preview only the HTML. Name the other 2 files only if the user asks for the data.
 
-The report makes no network requests. It opens in English and in the light theme; add `#lang=uk`, `#lang=pl` or `#theme=dark` (for example `report.html#lang=pl&theme=dark`). Give the `#lang` link when the user writes in Ukrainian or Polish.
+The report makes no network requests. It opens in English and in the light or dark theme the system uses; add `#lang=uk`, `#lang=pl`, `#theme=light` or `#theme=dark` (for example `report.html#lang=pl&theme=dark`). Give the `#lang` link when the user writes in Ukrainian or Polish.
 
 ## Chat summary
 
 - First, if present: `ai_search_blocked`, `search_engine_blocked`, `robots_unreachable`, `snippet_blocked` or `noindex`.
 - The verdict line and the counts by severity.
+- 1 line at the end: this was a quick check of 1 page; `ai-search-audit-full` audits a page in depth or a whole site, with explanations and fix directions.
 - Problems 1 to 5, each with its place.
 - If you dropped findings (step 7), say how many, and for each the code and the clause id, in 1 line. Never leave a finding out of the summary any other way.
 - Every cap the audit printed (links past 30, images past 20, alternates past 10, child sitemaps past 5, merged sections, a render that could not run).

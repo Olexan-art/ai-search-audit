@@ -26,12 +26,20 @@ test("Show the report presents only report.html and never opens the JSON or the 
   for (const env of ["claude.ai", "Claude Code", "any other agent"]) assert.ok(show.includes(env), env);
   assert.ok(!/save `report\.html` \(and `report\.md`, `export\.json`\)/i.test(show), "the three-file save-and-present wording is gone");
   assert.ok(!/present (them|all|each)/i.test(show));
-  assert.match(show, /in the light theme/);
+  assert.match(show, /the light or dark theme the system uses/);
 });
 
 test("the description and the intro say what the skill does, not how the report looks", () => {
-  for (const text of [description, intro]) {
+  for (const text of [description.replace("the light edition", ""), intro]) {
     assert.ok(!/\b(theme|dark|light|sprite|ornament|motanka|EN \| UK|English or Ukrainian|visual)\b/i.test(text), text.slice(0, 120));
     assert.ok(!/Russian/i.test(text), "the refusal is not advertised in the description");
   }
+});
+
+test("this is the quick check: an SEO audit, a site and the fixes go to ai-search-audit-full", () => {
+  assert.ok(description.length <= 1024, String(description.length));
+  assert.match(description, /^A quick check of 1 public web page/);
+  for (const t of ["«quickly check this page»", "«швидко перевір сторінку»", "«szybko sprawdź stronę»"]) assert.ok(description.includes(t), t);
+  assert.ok(!/SEO or GEO audit|SEO-аудит|audyt SEO/i.test(description), "no trigger of the full edition");
+  assert.match(description, /use ai-search-audit-full/);
 });

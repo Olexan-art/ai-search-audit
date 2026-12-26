@@ -1,29 +1,28 @@
-// The audit as one self-contained HTML page, summary first (2.103): the header, the URL and a
-// headline built from the findings, the severity counts, three "what it means for you" cards, the
-// three findings to review first, the places in the document with the selected one beside them,
-// and one closed section holding every technical detail (status by area, bots, the Google and Bing
-// checklist, languages, severity, where the text goes, <head> and robots.txt, every finding, what
-// the check cannot see), then the notes and the footer. Lite is a picture of the problems:
-// labels, numbers and places, no descriptions and no fixes.
+// The audit as one self-contained HTML page, the result first (2.114): the URL, the date, a headline
+// built from the findings and the severity counts; the three findings to review first, with a link to
+// the full skill; three "what it means for you" cards; then sections folded to one line each: the
+// places in the document, all checks (status by area, bots, the Google and Bing checklist, languages,
+// severity, where the text goes, <head> and robots.txt, every finding), what the agent dropped, how
+// generated the text sounds. The method is the last section. In print everything is open. Lite is a
+// picture of the problems: labels, numbers and places, no descriptions and no fixes.
 //
 // Every string that came from the audited page (titles, headings, URLs, paths) goes through esc();
 // the CSP blocks every network request; the one inline script switches language and theme,
 // selects a place, opens a section a link points into, and copies a path. The theme is light
-// unless #theme=dark or the toggle asks for dark: the system preference is not read.
+// or dark as the system asks, unless #theme= or the toggle says otherwise.
 
 import { esc, FOOTER_LINKS, gllmolfarHref } from "../vendor/vectorscope/html.mjs";
 import { FINDINGS, REFUSAL_COPY, SANCTIONS_LINKS, isRefusalCode, refusalReason } from "../vendor/vectorscope/refusal.mjs";
 import { MOTANKA } from "../vendor/vectorscope/sprites.mjs";
-import { CSS, CSS_EXTRA } from "./css.mjs";
+import { calmCss, CSS, CSS_EXTRA } from "./css.mjs";
 import { FAVICONS } from "./favicons.mjs";
 import { DROPPED, CANNOT, CARD_COPY, LAYER, LITE, MARK, OWNERS, SEV, SEV_COUNT, STATE, UI, ZONE_LABEL, dateLong, fmtEn, fmtPl, fmtUk, headline, nMinor, nProblems, subtitle } from "./copy.mjs";
 import { GLL_MARK, GLL_MARK_LIGHT, GLLMOLFAR_ICON } from "../vendor/vectorscope/brandmark.mjs";
 import { GENERATED_CSS, renderGeneratedHtml } from "../vendor/vectorscope/generatedText.mjs";
-import { LOGO_GLITCH_JS } from "./glitch.mjs";
 import { SEVERITIES } from "./checks.mjs";
 
 export const TOOL_NAME = "AI Search Audit";
-export const FULL_VERSION_URL = "https://www.getlooploop.com";
+export const FULL_VERSION_URL = "https://github.com/Olexan-art/ai-search-audit-full";
 
 // ── small helpers ────────────────────────────────────────────────────────────
 
@@ -120,8 +119,11 @@ const CARD_ICON = {
 const EXT_ICON = '<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9.5a1 1 0 0 0 1 1h3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-const LIST_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4.5" cy="6" r="1.4" fill="currentColor"/><circle cx="4.5" cy="12" r="1.4" fill="currentColor"/><circle cx="4.5" cy="18" r="1.4" fill="currentColor"/></svg>';
 const INFO_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.3" fill="currentColor"/></svg>';
+
+/** A section folded to its title and one line about it; `wide` opens it on a wide screen. */
+const foldStart = (id, hid, t, sub, { wide = false } = {}) => `<details class="fold" id="${id}"${wide ? " data-wide" : ""}><summary><span class="fold-t"><h2 id="${hid}">${P(t)}</h2>${sub ? `<span class="sub">${P(sub)}</span>` : ""}</span>${CHEV}</summary><div class="fold-b">`;
+const FOLD_END = "</div></details>";
 
 const worstState = (items) => (items.some((f) => f.severity === "blocking") ? "block" : items.some((f) => f.severity === "high" || f.severity === "medium") ? "prob" : "ok");
 const sevPill = (s) => `<span class="pill sp ${s}">${pinIcon(s, null, 14)}${P(SEV[s])}</span>`;
@@ -170,7 +172,6 @@ function heroBlock(model) {
     `${model.update ? `<p class="lite-meta update" role="status">${P([model.update.notice.en, model.update.notice.uk, model.update.notice.pl])}</p>` : ""}`,
     `<p class="lede" id="subtitle">${P(subtitle(model.findings, h.blocked))}</p>`,
     `<ul class="sevrow" id="sev-counts" ${attrPair("aria-label", UI.severity[0], UI.severity[1], UI.severity[2])}>${sevs}</ul>`,
-    `<p class="cta-row"><a class="btn btn-primary" id="see-first" href="#review-first">${P(LITE.seeFindings)}<span aria-hidden="true"> ↓</span></a></p>`,
     "</header>",
   ].join("\n");
 }
@@ -230,7 +231,7 @@ function firstRow(f, model) {
 function firstBlock(model) {
   const top = model.bigs.slice(0, 3);
   const body = top.length ? `<ol class="trows" id="top-rows">${top.map((f) => firstRow(f, model)).join("")}</ol>` : `<p class="none-found">${P(UI.noProblems)}</p>`;
-  return `<section class="sum" id="review-first" aria-labelledby="h-first"><h2 id="h-first">${P(LITE.first)}</h2>${body}</section>`;
+  return `<section class="sum" id="review-first" aria-labelledby="h-first"><h2 id="h-first">${P(LITE.first)}</h2>${body}<p class="after-first" id="full-link">${P(LITE.quick)} <a href="${FULL_VERSION_URL}" rel="noopener noreferrer" target="_blank">${P(LITE.full)}<span aria-hidden="true"> ↗</span></a></p></section>`;
 }
 
 // ── where on the page: the places, top to bottom, and the selected one ──────
@@ -298,13 +299,12 @@ function placesBlock(model) {
   if (model.unmappedCount) legend.push(`<li class="pm-un"><a href="#map-key">${P(call(UI.unmapped, model.unmappedCount))}</a></li>`);
   const zonesCap = model.caps.find((c) => c.id === "zones");
   return [
-    `<section class="sum" id="page-map" aria-labelledby="h-map">`,
-    `<div class="sum-head"><h2 id="h-map">${P(LITE.where)}</h2><span class="sub">${P(LITE.schemaNote)}</span></div>`,
+    foldStart("page-map", "h-map", LITE.where, LITE.schemaNote, { wide: true }),
     `<div class="pmap"><ol class="places" id="places" ${attrPair("aria-label", LITE.placesAria[0], LITE.placesAria[1], LITE.placesAria[2])}>${places.map((p) => placeRow(p, p.id === selId)).join("")}</ol>`,
     `<div class="pm-side" id="place-detail">${places.map((p) => placeDetail(p, p.id === selId)).join("")}<p class="vh" id="copy-live" aria-live="polite"></p></div></div>`,
     `<ul class="pm-legend" id="map-legend">${legend.join("")}</ul>`,
     zonesCap ? `<p class="capnote">${P(zonesCap.t)}</p>` : "",
-    "</section>",
+    FOLD_END,
   ].join("\n");
 }
 
@@ -338,9 +338,7 @@ function findingsBlock(model) {
 
 function allChecksBlock(model) {
   return [
-    `<details class="allc" id="all-checks">`,
-    `<summary class="allc-s"><span class="allc-i">${LIST_ICON}</span><span class="allc-t"><h2 id="h-all">${P(LITE.all)}</h2><span class="sub">${P(LITE.allSub)}</span></span>${CHEV}</summary>`,
-    '<div class="allc-b">',
+    foldStart("all-checks", "h-all", LITE.all, LITE.allSub),
     areasBlock(model),
     '<div class="lcharts">',
     botsBlock(model),
@@ -351,9 +349,7 @@ function allChecksBlock(model) {
     stripsBlock(model),
     "</div>",
     findingsBlock(model),
-    cannotBlock(model),
-    "</div>",
-    "</details>",
+    FOLD_END,
   ].join("\n");
 }
 
@@ -367,19 +363,20 @@ function droppedBlock(model) {
     .map((f) => `<li class="drop-i"><p class="drop-h"><span class="sev ${f.severity}">${P(SEV[f.severity])}</span> <b>${P(f.label)}</b> <span class="code">${esc(f.code)}</span></p><p class="drop-c"><span class="lbl">${P(DROPPED.clause)}</span> <code>${esc(f.drop.clause)}</code> <span lang="en">${esc(f.drop.clauseText)}</span></p><p class="drop-n"><span class="lbl">${P(DROPPED.note)}</span> <span lang="en">${esc(f.drop.note)}</span></p></li>`)
     .join("");
   return [
-    `<details class="allc dropped" id="dropped" open>`,
-    `<summary class="allc-s"><span class="allc-i">${LIST_ICON}</span><span class="allc-t"><h2 id="h-dropped">${P(DROPPED.title)} (${list.length})</h2><span class="sub">${P(DROPPED.sub(list.length))}</span></span>${CHEV}</summary>`,
-    `<div class="allc-b">${by ? `<p class="drop-by"><span class="lbl">${P(DROPPED.by)}</span> ${esc(by)}</p>` : ""}<ul class="drop-l">${items}</ul></div>`,
-    "</details>",
+    foldStart("dropped", "h-dropped", DROPPED.title.map((t) => `${t} (${list.length})`), DROPPED.sub(list.length)),
+    `${by ? `<p class="drop-by"><span class="lbl">${P(DROPPED.by)}</span> ${esc(by)}</p>` : ""}<ul class="drop-l">${items}</ul>`,
+    FOLD_END,
   ].join("\n");
 }
+
+/** The method, last: what is measured and what is an estimate, and what the check cannot see. */
+const methodBlock = (model) => [foldStart("method", "h-method", LITE.method, UI.cannot), infoStrip(), cannotBlock(model), FOLD_END].join("\n");
 
 function infoStrip() {
   return [
     `<section class="info" id="info-strip" ${attrPair("aria-label", LITE.about[0], LITE.about[1], LITE.about[2])}>`,
     `<p class="info-n">${INFO_ICON}<span>${P(LITE.info)}</span></p>`,
     `<ul class="info-l"><li><span class="lyr-k ms" aria-hidden="true"></span><span><b>${P(LITE.measured)}</b>${P(LITE.measuredSub)}</span></li><li><span class="lyr-k est" aria-hidden="true"></span><span><b>${P(LITE.estimate)}</b>${P(LITE.estimateSub)}</span></li></ul>`,
-    `<p class="fulllink" id="full-link"><a class="btn btn-out" href="${FULL_VERSION_URL}" rel="noopener noreferrer" target="_blank">${P(LITE.full)}<span aria-hidden="true"> ↗</span></a></p>`,
     "</section>",
   ].join("\n");
 }
@@ -477,11 +474,13 @@ function languagesBlock(model) {
   return `<section class="panel" id="lc-langs" aria-labelledby="h-lc-langs">${head("h-lc-langs", UI.langs, unit)}<div class="tablewrap"><table class="lgrid"><thead><tr><th>${P(UI.langCol)}</th>${UI.langCols.map((c) => `<th>${P(c)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>${markKey}${unread}</section>`;
 }
 
+const GENERATED_TITLE = ["How generated the text sounds", "Наскільки текст звучить як згенерований", "Na ile tekst brzmi jak wygenerowany"];
 /** The shared Vectorscope block, with this report's own layer badges and the passage map's anchors. */
 function generatedBlock(model) {
   const j = model.generated.judgement;
   const by = j ? [j.model ? esc(j.model) : null, j.agent ? esc(j.agent) : null].filter(Boolean).join(" · ") || null : null;
-  return renderGeneratedHtml(model.generated, { tag: (layers) => `<span class="gx-lyrs">${layers.map((l) => `<span class="lyr ${l} gx-lyr">${P(LAYER[l])}</span>`).join("")}</span>`, by });
+  const inner = renderGeneratedHtml(model.generated, { tag: (layers) => `<span class="gx-lyrs">${layers.map((l) => `<span class="lyr ${l} gx-lyr">${P(LAYER[l])}</span>`).join("")}</span>`, by });
+  return `${foldStart("generated-text", "h-generated-text", GENERATED_TITLE, null)}${inner}${FOLD_END}`;
 }
 
 function cannotBlock(model) {
@@ -501,7 +500,9 @@ const JS = `
   var root=document.documentElement,TK="ai-search-audit-theme",LK="ai-search-audit-lang";
   function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-  function effective(){return root.getAttribute("data-theme")==="dark"?"dark":"light"}
+  var mq=window.matchMedia?window.matchMedia("(prefers-color-scheme:dark)"):null;
+  function effective(){var t=root.getAttribute("data-theme");return t==="dark"||t==="light"?t:mq&&mq.matches?"dark":"light"}
+  if(mq&&mq.addEventListener)mq.addEventListener("change",function(){paint()});
   function paint(){var t=effective(),l=root.getAttribute("data-lang")||"en",b=document.querySelectorAll("[data-set-theme]"),c=document.querySelectorAll("[data-set-lang]"),i;for(i=0;i<b.length;i++)b[i].setAttribute("aria-pressed",String(b[i].getAttribute("data-set-theme")===t));for(i=0;i<c.length;i++)c[i].setAttribute("aria-pressed",String(c[i].getAttribute("data-set-lang")===l))}
   function applyLang(l){root.setAttribute("data-lang",l);root.setAttribute("lang",l);var els=document.querySelectorAll("[data-i18n]"),pre="data-"+l+"-";for(var i=0;i<els.length;i++){var el=els[i],set=[];for(var j=0;j<el.attributes.length;j++){var a=el.attributes[j];if(a.name.indexOf(pre)===0)set.push([a.name.slice(pre.length),a.value])}for(var k=0;k<set.length;k++)el.setAttribute(set[k][0],set[k][1])}}
   var h=location.hash,hl=/(?:^#|&)lang=(en|uk|pl)/.exec(h),ht=/(?:^#|&)theme=(dark|light)/.exec(h);
@@ -521,11 +522,16 @@ const JS = `
   function said(btn,ok){var l=root.getAttribute("data-lang")||"en",m=btn.getAttribute("data-"+l+"-done")||"";btn.classList.add(ok?"done":"sel-text");if(live)live.textContent=ok?m:"";setTimeout(function(){btn.classList.remove("done","sel-text")},1600)}
   var cp=document.querySelectorAll("[data-copy]");
   for(var q=0;q<cp.length;q++)cp[q].addEventListener("click",function(){var btn=this,code=btn.parentNode.querySelector("code"),txt=code?code.textContent:"";function pick(){try{var r=document.createRange();r.selectNodeContents(code);var s=window.getSelection();s.removeAllRanges();s.addRange(r)}catch(x){}said(btn,false)}try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){said(btn,true)},pick);else pick()}catch(x){pick()}});
+  // On a wide screen the page map starts open; on a phone every section starts folded. Print opens all of them.
+  var ds=document.getElementsByTagName("details"),shut=[],w;
+  if(window.matchMedia&&window.matchMedia("(min-width:901px)").matches)for(w=0;w<ds.length;w++)if(ds[w].hasAttribute("data-wide"))ds[w].open=true;
+  window.addEventListener("beforeprint",function(){shut=[];for(var i=0;i<ds.length;i++)if(!ds[i].open){shut.push(ds[i]);ds[i].open=true}});
+  window.addEventListener("afterprint",function(){for(var i=0;i<shut.length;i++)shut[i].open=false;shut=[]});
   if(h&&h.indexOf("=")<0&&h.length>1){var at=document.getElementById(h.slice(1));if(at)openTo(at)}
 })();
 `;
 
-const brandMark = (cls) => `<span class="brand ${cls}"><span class="gll-glitch" aria-hidden="true"><img class="gll-mark gll-on-light" src="${GLL_MARK_LIGHT}" alt="" width="56" height="30"><img class="gll-mark gll-on-dark" src="${GLL_MARK}" alt="" width="56" height="30"></span><span class="gll-word">Get<span class="gll-loop">Loop</span>Loop</span></span>`;
+const brandMark = (cls) => `<span class="brand ${cls}"><span class="gll-box" aria-hidden="true"><img class="gll-mark gll-on-light" src="${GLL_MARK_LIGHT}" alt="" width="56" height="30"><img class="gll-mark gll-on-dark" src="${GLL_MARK}" alt="" width="56" height="30"></span><span class="gll-word">Get<span class="gll-loop">Loop</span>Loop</span></span>`;
 
 function documentStart(title) {
   return [
@@ -538,16 +544,15 @@ function documentStart(title) {
     // No network from this file: the styles and the one script are inline, images are data: URIs.
     `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">`,
     `<title>${esc(title)}</title>`,
-    `<style>${CSS}${CSS_EXTRA}${GENERATED_CSS}</style>`,
+    `<style>${CSS}${CSS_EXTRA}${calmCss(GENERATED_CSS)}</style>`,
     "</head>",
     "<body>",
     '<main class="wrap" id="report">',
     '<div class="top">',
     `<div class="top-l">${brandMark("brand--top")}<span class="divider" aria-hidden="true"></span><span class="product">${esc(LITE.product)}</span></div>`,
-    '<div class="deco deco--top" aria-hidden="true"></div>',
     '<div class="toggles">',
     `<div class="toggle" role="group" ${attrPair("aria-label", UI.langGroup[0], UI.langGroup[1], UI.langGroup[2])}><button type="button" id="lang-en" data-set-lang="en" aria-pressed="true">EN</button><button type="button" id="lang-uk" data-set-lang="uk" aria-pressed="false" lang="uk">UK</button><button type="button" id="lang-pl" data-set-lang="pl" aria-pressed="false" lang="pl">PL</button></div>`,
-    `<div class="toggle" role="group" ${attrPair("aria-label", UI.themeGroup[0], UI.themeGroup[1], UI.themeGroup[2])}><button type="button" id="theme-dark" data-set-theme="dark" aria-pressed="false">${P(UI.dark)}</button><button type="button" id="theme-light" data-set-theme="light" aria-pressed="true">${P(UI.light)}</button></div>`,
+    `<div class="toggle" role="group" ${attrPair("aria-label", UI.themeGroup[0], UI.themeGroup[1], UI.themeGroup[2])}><button type="button" id="theme-dark" data-set-theme="dark" aria-pressed="false">${P(UI.dark)}</button><button type="button" id="theme-light" data-set-theme="light" aria-pressed="false">${P(UI.light)}</button></div>`,
     "</div></div>",
   ];
 }
@@ -558,10 +563,8 @@ function documentEnd(madeKey = "footer") {
     `<footer class="foot"><div class="foot-brand">${brandMark("brand--foot")}<span class="divider" aria-hidden="true"></span><span class="tagline">${P(LITE.tagline)}</span></div>`,
     `<ul class="links">${links}</ul>`,
     `<div class="foot-made"><img class="motanka" src="${MOTANKA}" alt="" width="30" height="39"><p>${P(UI[madeKey])}</p></div></footer>`,
-    '<div class="corner corner--br" aria-hidden="true"></div>',
     "</main>",
-    `<script>${JS};
-${LOGO_GLITCH_JS}</script>`,
+    `<script>${JS}</script>`,
     "</body>",
     "</html>",
   ];
@@ -578,14 +581,16 @@ export function renderReport(model) {
   const r = model.reading;
   const o = documentStart(`${TOOL_NAME} Lite: ${r.fetch.finalUrl}`);
   o.push(heroBlock(model));
-  o.push(cardsBlock(model));
   o.push(firstBlock(model));
+  o.push(cardsBlock(model));
+  o.push('<div class="folds">');
   o.push(placesBlock(model));
   o.push(allChecksBlock(model));
   if (model.dropped?.length) o.push(droppedBlock(model));
-  // How generated the text sounds: at the bottom of the page, the same block as Vectorscope's.
+  // How generated the text sounds: the same block as Vectorscope's.
   if (model.generated) o.push(generatedBlock(model));
-  o.push(infoStrip());
+  o.push(methodBlock(model));
+  o.push("</div>");
   o.push(...documentEnd());
   return o.join("\n") + "\n";
 }

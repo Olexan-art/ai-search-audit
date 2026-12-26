@@ -1,6 +1,7 @@
 {
   "schema": "getlooploop/ai-search-audit@1",
-  "skillVersion": "2.109",
+  "skillVersion": "2.114",
+  "update": null,
   "producedBy": "ai-search-audit skill, Lite (local; deterministic checks, and the agent's own judgement where marked; the scripts call no model)",
   "createdAt": "2026-10-17T12:59:27.061Z",
   "edition": "lite",
@@ -25,8 +26,11 @@
     "blocking": 0,
     "high": 0,
     "medium": 7,
-    "low": 12
+    "low": 12,
+    "dropped": 0
   },
+  "dropped": [],
+  "dropJudgement": null,
   "tiles": [
     {
       "id": "classic",
@@ -365,7 +369,25 @@
           "name": "This skill: the Vectorscope reading (h2 sections, 2,000-character windows, a 26-passage cap)",
           "url": "https://github.com/Olexan-art/getlooploop-skills/blob/main/skills/vectorscope/SKILL.md"
         }
-      ]
+      ],
+      "rubric": {
+        "keepWhen": [
+          {
+            "id": "nav_in_content:keep-1",
+            "text": "The short lines are menu items, tag lists, breadcrumbs, share buttons or link lists inside the main text."
+          }
+        ],
+        "dropWhen": [
+          {
+            "id": "nav_in_content:drop-1",
+            "text": "The short lines are content the page is about: product names, specifications, a list of values."
+          },
+          {
+            "id": "nav_in_content:drop-2",
+            "text": "The short lines are verse, lyrics, an address block or code."
+          }
+        ]
+      }
     },
     {
       "id": "brand_unknown",
@@ -844,6 +866,10 @@
         {
           "name": "This skill's rule (README, the thresholds)",
           "url": "https://github.com/Olexan-art/ai-search-audit#this-skills-own-thresholds"
+        },
+        {
+          "name": "modern-web-guidance: optimize script priority",
+          "url": "https://github.com/GoogleChrome/modern-web-guidance/blob/4dd968349e54ca45a05dd5c818fb035c9054b022/skills/modern-web-guidance/guides/performance/optimize-script-priority.md"
         }
       ]
     },
@@ -1176,6 +1202,12 @@
       "owner": "dev",
       "layer": "derived"
     },
+    "script_render_blocking": {
+      "severity": "low",
+      "area": "classic",
+      "owner": "dev",
+      "layer": "measured"
+    },
     "url_unreadable": {
       "severity": "low",
       "area": "classic",
@@ -1291,6 +1323,18 @@
       "layer": "measured"
     },
     "image_not_lazy": {
+      "severity": "low",
+      "area": "classic",
+      "owner": "dev",
+      "layer": "measured"
+    },
+    "image_preload_lazy": {
+      "severity": "low",
+      "area": "classic",
+      "owner": "dev",
+      "layer": "measured"
+    },
+    "image_fetchpriority_overused": {
       "severity": "low",
       "area": "classic",
       "owner": "dev",
@@ -1932,12 +1976,16 @@
           "reviews": null
         },
         {
-          "platform": "vetteral",
+          "platform": "peerhaven",
           "knows": false,
           "rating": null,
           "reviews": null
         }
       ],
+      "control": {
+        "code": "peerhaven",
+        "name": "Peerhaven"
+      },
       "judgement": {
         "agent": "Claude Code",
         "model": "Claude Opus 5.5"
@@ -3685,9 +3733,9 @@
       "uk": "Опис кожної проблеми й напрям виправлення",
       "links": [
         {
-          "en": "Full version from GetLoopLoop",
-          "uk": "Повна версія від GetLoopLoop",
-          "href": "https://www.getlooploop.com"
+          "en": "The full skill, ai-search-audit-full",
+          "uk": "Повна навичка, ai-search-audit-full",
+          "href": "https://github.com/Olexan-art/ai-search-audit-full"
         }
       ]
     },

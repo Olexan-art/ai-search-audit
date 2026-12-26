@@ -61,7 +61,7 @@ Judge each question from the passages only, never from what you know:
 
 The swap test: would the passage fit a competitor's page with only the brand name changed?
 
-- 1 verdict for every passage in `vs.passages`, each once.
+- 1 verdict for every passage in `reading.passages.md`, each once.
 - `generic`: yes. `specific`: it holds something only this page could say (a number, a name, a limit, a procedure, a first-hand detail).
 - `evidence`: the words that decided it, verbatim from that passage, at most 200 characters.
 - `why`: optional, 1 short line in the user's language.

@@ -297,7 +297,8 @@ export async function checkLinks(links) {
       const g = await guardedFetch(l.url, { method: "GET", timeoutMs: LINK_TIMEOUT_MS, body: false, accept: "text/html,*/*;q=0.8" });
       if (g.ok || !r.ok) r = g;
     }
-    return { url: l.url, internal: l.internal, zone: l.zone, path: l.path, text: l.text, status: r.status ?? null, verdict: linkVerdict(r) };
+    // finalUrl when the link redirected: the site audit uses it to find internal links that land on a page only after a redirect.
+    return { url: l.url, internal: l.internal, zone: l.zone, path: l.path, text: l.text, status: r.status ?? null, verdict: linkVerdict(r), ...(r.chain?.length > 1 && r.url ? { finalUrl: r.url } : {}) };
   });
   return { total: unique.length, checked: results.length, unchecked: Math.max(0, unique.length - batch.length), cap: LINK_CHECK_CAP, results };
 }
@@ -363,12 +364,18 @@ export async function checkSite(pageUrl, extras, { canonical = null, now = Date.
   // Favicon: the declared one, else /favicon.ico.
   const icon = extras.icons[0] || `${u.origin}/favicon.ico`;
   // A data: URI is not a file Googlebot-Image can crawl; it is reported, not fetched.
-  const fi = /^data:/i.test(icon) ? { ok: false, reason: "data_uri" } : await guardedFetch(icon, { method: "GET", body: false, accept: "image/*", timeoutMs: LINK_TIMEOUT_MS });
-  out.favicon = { url: /^data:/i.test(icon) ? icon.slice(0, 40) : icon, declared: extras.icons.length > 0, status: fi.status ?? null, ok: Boolean(fi.ok && fi.status === 200 && !/text\/html/i.test(fi.headers?.contentType || "")), reason: fi.ok ? null : fi.reason };
+  // Every request below is independent: they run side by side (2.114), each host held to
+  // HOST_CONCURRENCY at a time by net.mjs, and the results land in out in the same order as before.
+  const favicon = async () => {
+    const fi = /^data:/i.test(icon) ? { ok: false, reason: "data_uri" } : await guardedFetch(icon, { method: "GET", body: false, accept: "image/*", timeoutMs: LINK_TIMEOUT_MS });
+    return { url: /^data:/i.test(icon) ? icon.slice(0, 40) : icon, declared: extras.icons.length > 0, status: fi.status ?? null, ok: Boolean(fi.ok && fi.status === 200 && !/text\/html/i.test(fi.headers?.contentType || "")), reason: fi.ok ? null : fi.reason };
+  };
   // Soft 404.
-  const missing = improbablePath(pageUrl, now);
-  const sm = await guardedFetch(missing, { method: "GET", body: false, accept: "text/html", timeoutMs: LINK_TIMEOUT_MS });
-  out.soft404 = { url: missing, status: sm.status ?? null, finalUrl: sm.ok ? sm.url : null, reason: sm.ok ? null : sm.reason };
+  const soft404 = async () => {
+    const missing = improbablePath(pageUrl, now);
+    const sm = await guardedFetch(missing, { method: "GET", body: false, accept: "text/html", timeoutMs: LINK_TIMEOUT_MS });
+    return { url: missing, status: sm.status ?? null, finalUrl: sm.ok ? sm.url : null, reason: sm.ok ? null : sm.reason };
+  };
   // URL variants: each should end where the page itself ends (or at its canonical).
   const target = canonical || pageUrl;
   const variants = [];
@@ -377,52 +384,63 @@ export async function checkSite(pageUrl, extras, { canonical = null, now = Date.
   if (www) variants.push(["www", www]);
   const slash = flipSlash(pageUrl);
   if (slash) variants.push(["slash", slash]);
-  out.variants = [];
-  for (const [kind, url] of variants.slice(0, VARIANT_CAP)) {
+  const variantChecks = () => Promise.all(variants.slice(0, VARIANT_CAP).map(async ([kind, url]) => {
     const r = await guardedFetch(url, { method: "GET", body: false, accept: "text/html", timeoutMs: LINK_TIMEOUT_MS });
-    out.variants.push({ kind, url, status: r.status ?? null, finalUrl: r.ok ? r.url : null, ends: r.ok && r.status === 200 && (samePage(r.url, target) || samePage(r.url, pageUrl)), reason: r.ok ? null : r.reason });
-  }
+    return { kind, url, status: r.status ?? null, finalUrl: r.ok ? r.url : null, ends: r.ok && r.status === 200 && (samePage(r.url, target) || samePage(r.url, pageUrl)), reason: r.ok ? null : r.reason };
+  }));
   // A Markdown alternate.
   const mdUrl = extras.markdown[0] || (u.pathname.endsWith("/") ? `${u.origin}${u.pathname}index.html.md` : `${u.origin}${u.pathname}.md`);
-  const md = await guardedFetch(mdUrl, { method: "GET", accept: "text/markdown,text/plain;q=0.9,*/*;q=0.1", maxBytes: LLMS_MAX_BYTES, timeoutMs: LINK_TIMEOUT_MS });
-  const mdText = md.ok ? md.text : "";
-  out.markdown = { url: mdUrl, declared: extras.markdown.length > 0, status: md.status ?? null, ok: Boolean(md.ok && md.status === 200 && mdText.trim() && !/^\s*<(?:!doctype|html)/i.test(mdText)), contentType: md.ok ? md.headers.contentType : null, reason: md.ok ? null : md.reason };
-  // ai-catalog.json.
-  out.aiCatalog = null;
-  for (const path of ["/.well-known/ai-catalog.json", "/ai-catalog.json"]) {
-    const r = await guardedFetch(`${u.origin}${path}`, { method: "GET", accept: "application/json", maxBytes: LLMS_MAX_BYTES, timeoutMs: LINK_TIMEOUT_MS });
-    const present = Boolean(r.ok && r.status === 200 && r.text.trim() && !/^\s*</.test(r.text));
-    let valid = null;
-    if (present) {
-      try {
-        JSON.parse(r.text);
-        valid = true;
-      } catch {
-        valid = false;
+  const markdown = async () => {
+    const md = await guardedFetch(mdUrl, { method: "GET", accept: "text/markdown,text/plain;q=0.9,*/*;q=0.1", maxBytes: LLMS_MAX_BYTES, timeoutMs: LINK_TIMEOUT_MS });
+    const mdText = md.ok ? md.text : "";
+    return { url: mdUrl, declared: extras.markdown.length > 0, status: md.status ?? null, ok: Boolean(md.ok && md.status === 200 && mdText.trim() && !/^\s*<(?:!doctype|html)/i.test(mdText)), contentType: md.ok ? md.headers.contentType : null, reason: md.ok ? null : md.reason };
+  };
+  // ai-catalog.json: the second path only when the first is missing, so these two stay in order.
+  const aiCatalog = async () => {
+    let found = null;
+    for (const path of ["/.well-known/ai-catalog.json", "/ai-catalog.json"]) {
+      const r = await guardedFetch(`${u.origin}${path}`, { method: "GET", accept: "application/json", maxBytes: LLMS_MAX_BYTES, timeoutMs: LINK_TIMEOUT_MS });
+      const present = Boolean(r.ok && r.status === 200 && r.text.trim() && !/^\s*</.test(r.text));
+      let valid = null;
+      if (present) {
+        try {
+          JSON.parse(r.text);
+          valid = true;
+        } catch {
+          valid = false;
+        }
       }
+      found = { url: `${u.origin}${path}`, status: r.status ?? null, present, valid };
+      if (present) break;
     }
-    out.aiCatalog = { url: `${u.origin}${path}`, status: r.status ?? null, present, valid };
-    if (present) break;
-  }
+    return found;
+  };
   // IndexNow: only when a key is declared.
-  if (extras.indexnow[0]) {
-    const key = extras.indexnow[0];
-    const r = await guardedFetch(`${u.origin}/${key}.txt`, { method: "GET", accept: "text/plain", maxBytes: 4096, timeoutMs: LINK_TIMEOUT_MS });
-    out.indexnow = { key, url: `${u.origin}/${key}.txt`, status: r.status ?? null, ok: Boolean(r.ok && r.status === 200 && r.text.trim() === key) };
-  } else out.indexnow = null;
+  const indexnow = async () => {
+    if (extras.indexnow[0]) {
+      const key = extras.indexnow[0];
+      const r = await guardedFetch(`${u.origin}/${key}.txt`, { method: "GET", accept: "text/plain", maxBytes: 4096, timeoutMs: LINK_TIMEOUT_MS });
+      return { key, url: `${u.origin}/${key}.txt`, status: r.status ?? null, ok: Boolean(r.ok && r.status === 200 && r.text.trim() === key) };
+    }
+    return null;
+  };
   // og:image: the picture link previews show. A bodiless GET: does it answer with an image?
-  out.ogImage = null;
-  if (ogImage && !/^data:/i.test(ogImage)) {
-    let url = null;
-    try {
-      url = new URL(ogImage, pageUrl).toString();
-    } catch {}
-    if (url && /^https?:/i.test(url)) {
-      const r = await guardedFetch(url, { method: "GET", body: false, accept: "image/*", timeoutMs: LINK_TIMEOUT_MS });
-      const type = r.ok ? r.headers?.contentType || "" : "";
-      out.ogImage = { url, status: r.status ?? null, contentType: type || null, ok: Boolean(r.ok && r.status === 200 && /^image\//i.test(type)), unverified: !r.ok || [401, 403, 429].includes(r.status), reason: r.ok ? null : r.reason };
-    } else out.ogImage = { url: String(ogImage).slice(0, 160), status: null, contentType: null, ok: false, unverified: false, reason: "invalid_url" };
-  }
+  const ogImageCheck = async () => {
+    if (ogImage && !/^data:/i.test(ogImage)) {
+      let url = null;
+      try {
+        url = new URL(ogImage, pageUrl).toString();
+      } catch {}
+      if (url && /^https?:/i.test(url)) {
+        const r = await guardedFetch(url, { method: "GET", body: false, accept: "image/*", timeoutMs: LINK_TIMEOUT_MS });
+        const type = r.ok ? r.headers?.contentType || "" : "";
+        return { url, status: r.status ?? null, contentType: type || null, ok: Boolean(r.ok && r.status === 200 && /^image\//i.test(type)), unverified: !r.ok || [401, 403, 429].includes(r.status), reason: r.ok ? null : r.reason };
+      }
+      return { url: String(ogImage).slice(0, 160), status: null, contentType: null, ok: false, unverified: false, reason: "invalid_url" };
+    }
+    return null;
+  };
+  [out.favicon, out.soft404, out.variants, out.markdown, out.aiCatalog, out.indexnow, out.ogImage] = await Promise.all([favicon(), soft404(), variantChecks(), markdown(), aiCatalog(), indexnow(), ogImageCheck()]);
   out.requests = (/^data:/i.test(icon) ? 3 : 4) + out.variants.length + (out.aiCatalog && out.aiCatalog.url.endsWith("/ai-catalog.json") && !out.aiCatalog.url.includes(".well-known") ? 1 : 0) + (out.indexnow ? 1 : 0) + (out.ogImage && out.ogImage.reason !== "invalid_url" ? 1 : 0);
   return out;
 }

@@ -315,7 +315,7 @@ export const UI = {
 
 /** "What this check cannot see": one line each, with where to get it. Brand, reviews and questions are in Lite as one model's view; several assistants are the web tools. */
 export const CANNOT = [
-  { t: ["Descriptions of each problem and directions to fix it", "Опис кожної проблеми й напрям виправлення", "Opis każdego problemu i wskazówki, jak go naprawić"], links: [["Full version from GetLoopLoop", "Повна версія від GetLoopLoop", "https://www.getlooploop.com", "Pełna wersja od GetLoopLoop"]] },
+  { t: ["Descriptions of each problem and directions to fix it", "Опис кожної проблеми й напрям виправлення", "Opis każdego problemu i wskazówki, jak go naprawić"], links: [["The full skill, ai-search-audit-full", "Повна навичка, ai-search-audit-full", "https://github.com/Olexan-art/ai-search-audit-full", "Pełny skill, ai-search-audit-full"]] },
   { t: ["What real assistants (ChatGPT, Gemini, Perplexity) say about your brand and reviews", "Що справжні асистенти (ChatGPT, Gemini, Perplexity) кажуть про ваш бренд і відгуки", "Co prawdziwi asystenci (ChatGPT, Gemini, Perplexity) mówią o Twojej marce i opiniach"], links: [["Brandscope", "Brandscope", "https://www.getlooploop.com/brandscope", "Brandscope"], ["Reviewscope", "Reviewscope", "https://www.getlooploop.com/reviewscope", "Reviewscope"]] },
   { t: ["How their answers change from day to day", "Як їхні відповіді змінюються з дня на день", "Jak ich odpowiedzi zmieniają się z dnia na dzień"], links: [["AI answer volatility", "Мінливість відповідей ШІ", "https://www.getlooploop.com/ai-volatility", "Zmienność odpowiedzi AI"]] },
   { t: ["How AI groups your text by meaning (embeddings)", "Як ШІ групує ваш текст за змістом (ембединги)", "Jak AI grupuje Twój tekst według znaczenia (embeddingi)"], links: [["Vectorscope", "Vectorscope", "https://www.getlooploop.com/vectorscope", "Vectorscope"]] },
@@ -491,7 +491,9 @@ export const LITE = {
   measuredSub: ["from the page data", "за даними сторінки", "na podstawie danych strony"],
   estimate: ["Model's estimate", "Оцінка моделі", "Szacunek modelu"],
   estimateSub: ["one model's answers", "відповіді однієї моделі", "odpowiedzi jednego modelu"],
-  full: ["Full report with explanations", "Повний звіт із поясненнями", "Pełny raport z objaśnieniami"],
+  full: ["Full audit with explanations and fixes: ai-search-audit-full", "Повний аудит із поясненнями й виправленнями: ai-search-audit-full", "Pełny audyt z objaśnieniami i poprawkami: ai-search-audit-full"],
+  quick: ["This is a quick check of one page.", "Це швидка перевірка однієї сторінки.", "To szybkie sprawdzenie jednej strony."],
+  method: ["How this was checked", "Як це перевірено", "Jak to sprawdzono"],
   tagline: ["AI search that understands your business", "AI пошук, який розуміє ваш бізнес", "Wyszukiwanie AI, które rozumie Twój biznes"],
   product: "AI Search Audit · Lite",
 };

@@ -29,9 +29,19 @@ export function keptSections(analysed) {
   return extractSections(analysed).map((s, i) => ({ heading: s.heading ?? null, text: s.text, ...(i === 0 && hasIntro ? { intro: true } : {}) }));
 }
 
+/** robots.txt for a page's origin, fetched once per site audit when a cache is given. */
+export function robotsOnce(pageUrl, robotsCache) {
+  if (!robotsCache) return fetchRobots(pageUrl);
+  const origin = new URL(pageUrl).origin;
+  if (!robotsCache.has(origin)) robotsCache.set(origin, fetchRobots(pageUrl));
+  return robotsCache.get(origin);
+}
+
 /** Fetch the page itself; every failure becomes a refusal code. */
 async function fetchPage(url) {
-  const r = await guardedFetch(url, { accept: "text/html,application/xhtml+xml" });
+  const r = await guardedFetch(url, { accept: "text/html,application/xhtml+xml", noCache: true, retry: true });
+  // The host asked for a longer break than a run can wait: refused by it, not out of reach.
+  if (r.limited) return { ok: false, reason: "blocked", status: 429, chain: r.chain };
   if (!r.ok) return { ok: false, reason: r.reason === "too_many_redirects" ? "http_error" : r.reason, status: r.status, chain: r.chain };
   if ([401, 403, 429].includes(r.status)) return { ok: false, reason: "blocked", status: r.status, chain: r.chain };
   if (r.status >= 300) return { ok: false, reason: "http_error", status: r.status, chain: r.chain };
@@ -64,9 +74,16 @@ export function jsOnlyZones(plainFacts, renderedFacts) {
  *   robotsText         a saved robots.txt for a saved page
  *   network            fetch robots.txt, sitemap, llms.txt, alternates and links (default: true unless html is given)
  *   render             also render the page in a local headless browser and compare
+ *   savedAt            with html: when the saved copy was taken (ISO); the reading is dated then,
+ *                      so a history timeline puts it where it belongs, and it stays marked saved
+ *   robotsCache        a Map shared by the pages of one site audit: robots.txt fetched once per origin
+ *   hostingCache       a Map shared by the pages of one site audit: the hosting country asked once per host
+ *   deps               { lookup, fetch } for the hosting check, replaced in tests
  */
-export async function readAudit({ url, html, finalUrl, robotsText, network, render = false, onHtml, now = new Date(), deps }) {
-  const base = { schema: READING_SCHEMA, skillVersion: SKILL_VERSION, createdAt: now.toISOString(), requestedInput: String(url ?? "") };
+export async function readAudit({ url, html, finalUrl, robotsText, network, render = false, onHtml, now = new Date(), savedAt = null, robotsCache = null, hostingCache = null, deps }) {
+  const when = typeof html === "string" && savedAt ? new Date(savedAt) : now;
+  if (Number.isNaN(when.getTime())) throw new Error(`savedAt is not a date: ${savedAt}`);
+  const base = { schema: READING_SCHEMA, skillVersion: SKILL_VERSION, createdAt: when.toISOString(), requestedInput: String(url ?? "") };
   const verdict = judgeRequestedUrl(url);
   if (!verdict.ok) return { ...base, ok: false, reasonCode: verdict.reason };
   const urlKey = verdict.url;
@@ -75,8 +92,7 @@ export async function readAudit({ url, html, finalUrl, robotsText, network, rend
 
   // 2.108: a Russian domain zone or a server in Russia refuses before the page is fetched; a
   // Russian-language version of the site refuses after it (Vectorscope's judgeRussianSite, in that
-  // order). The hosting country is asked only when the page itself is fetched; `deps` replaces
-  // the DNS lookup and the RDAP fetch in tests.
+  // order). The hosting country is asked only when the page itself is fetched.
   const refuse = (judged, pageUrl) => ({
     ...base,
     ok: false,
@@ -85,7 +101,12 @@ export async function readAudit({ url, html, finalUrl, robotsText, network, rend
     page: { url: pageUrl, requestedUrl: urlKey },
     hosting: hostingRecord(judged.hosting),
   });
-  const before = await judgeRussianSite({ url: urlKey, network: !saved, deps });
+  const remember = (place) => {
+    if (hostingCache && place?.host && place.status !== "not_checked") hostingCache.set(place.host, place);
+    return place;
+  };
+  const before = await judgeRussianSite({ url: urlKey, network: !saved, hosting: hostingCache?.get(new URL(urlKey).hostname), deps });
+  remember(before.hosting);
   if (before.refusal) return refuse(before, urlKey);
 
   let page;
@@ -97,7 +118,9 @@ export async function readAudit({ url, html, finalUrl, robotsText, network, rend
   }
   if (onHtml) onHtml(page.html, page.url);
 
-  const after = await judgeRussianSite({ url: urlKey, finalUrl: page.url, html: page.html, contentLanguage: page.headers.contentLanguage, network: !saved, hosting: before.hosting, deps });
+  const finalHost = new URL(page.url).hostname;
+  const after = await judgeRussianSite({ url: urlKey, finalUrl: page.url, html: page.html, contentLanguage: page.headers.contentLanguage, network: !saved, hosting: hostingCache?.get(finalHost) ?? before.hosting, deps });
+  remember(after.hosting);
   if (after.refusal) return refuse(after, page.url);
   const hosting = hostingRecord(after.hosting);
 
@@ -125,19 +148,25 @@ export async function readAudit({ url, html, finalUrl, robotsText, network, rend
   facts.sections = keptSections(analysed);
 
   let robotsFetched;
-  if (online) robotsFetched = await fetchRobots(page.url);
+  if (online) robotsFetched = await robotsOnce(page.url, robotsCache);
   else if (typeof robotsText === "string") robotsFetched = { status: "ok", url: `${new URL(page.url).origin}/robots.txt`, httpStatus: null, text: robotsText };
   else robotsFetched = { status: "not_checked" };
   const robots = { ...robotsReport(robotsFetched, page.url), sitemaps: robotsSitemaps(robotsFetched.text) };
 
   const canonical = vs.technical?.canonical?.resolved || null;
   const pageUrls = [page.url, urlKey, canonical].filter(Boolean);
-  const sitemap = online ? await checkSitemap(page.url, robotsFetched.text, pageUrls, { now: now.getTime() }) : null;
-  const llms = online ? await checkLlms(page.url) : null;
-  const alternates = online ? await checkAlternates(page.url, facts.head.hreflang) : null;
-  const links = online ? await checkLinks(facts.links) : null;
-  const images = online ? await checkImages(facts.images) : null;
-  const site = online ? await checkSite(page.url, facts.extras, { canonical, now: now.getTime(), ogImage: facts.head.og["og:image"] || null }) : null;
+  // Side by side (2.114): each is independent of the others, and net.mjs keeps any one host to
+  // HOST_CONCURRENCY requests at a time, so a slow site costs the longest check, not their sum.
+  const [sitemap, llms, alternates, links, images, site] = online
+    ? await Promise.all([
+        checkSitemap(page.url, robotsFetched.text, pageUrls, { now: now.getTime() }),
+        checkLlms(page.url),
+        checkAlternates(page.url, facts.head.hreflang),
+        checkLinks(facts.links),
+        checkImages(facts.images),
+        checkSite(page.url, facts.extras, { canonical, now: now.getTime(), ogImage: facts.head.og["og:image"] || null }),
+      ])
+    : [null, null, null, null, null, null];
 
   // A single-page app shell: an app root with almost no text, and scripts to fill it. Then the
   // render runs on its own (when a local browser is found), so the JavaScript-only text is measured.
@@ -173,6 +202,7 @@ export async function readAudit({ url, html, finalUrl, robotsText, network, rend
       requestedUrl: urlKey,
       finalUrl: page.url,
       saved,
+      ...(saved && savedAt ? { savedAt: when.toISOString() } : {}),
       chain: page.chain,
       status: page.status,
       contentType: page.headers.contentType ?? null,

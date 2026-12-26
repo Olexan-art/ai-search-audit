@@ -9,6 +9,7 @@
 // A refused reading (ok:false) still gets its report: the URL and the reason, nothing else.
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { localPatterns, scrubLocal } from "./lib/localPaths.mjs";
 import { buildModel } from "./lib/model.mjs";
 import { renderRefusal, renderReport } from "./lib/report.mjs";
 import { buildExport, buildRefusalExport, renderMarkdown, renderRefusalMarkdown } from "./lib/outputs.mjs";
@@ -93,6 +94,10 @@ const readJson = (file, what) => {
   }
 };
 
+// Every file people may share passes through scrubLocal(): no folder of this computer in it (2.114).
+const patterns = localPatterns();
+const writeShared = (file, text) => writeFileSync(file, scrubLocal(text, patterns));
+
 const reading = readJson(args.reading, "reading");
 if (reading.schema !== READING_SCHEMA) {
   console.error(`REFUSED   ${args.reading} is not an ai-search-audit reading (schema ${JSON.stringify(reading.schema)}, expected ${READING_SCHEMA}). Run read.mjs first.`);
@@ -104,9 +109,9 @@ if (!reading.ok) {
     console.log(`REFUSED   ${reading.reasonCode}: the reading was refused, so there is nothing to judge.`);
     process.exit(2);
   }
-  if (args.html) writeFileSync(args.html, renderRefusal(reading));
-  if (args.md) writeFileSync(args.md, renderRefusalMarkdown(reading));
-  if (args.json) writeFileSync(args.json, JSON.stringify(buildRefusalExport(reading), null, 2));
+  if (args.html) writeShared(args.html, renderRefusal(reading));
+  if (args.md) writeShared(args.md, renderRefusalMarkdown(reading));
+  if (args.json) writeShared(args.json, JSON.stringify(buildRefusalExport(reading), null, 2));
   console.log(`REFUSED   ${reading.reasonCode}${reading.status ? ` (HTTP ${reading.status})` : ""}`);
   for (const [k, v] of [["html", args.html], ["md", args.md], ["json", args.json]]) if (v) console.log(`${k.padEnd(9)} ${v}`);
   process.exit(2);
@@ -150,9 +155,9 @@ const model = buildModel(reading, extra);
 model.update = update;
 // How generated the text sounds: the writing patterns' own text (the kept sections), each passage, the swap test.
 model.generated = computeGenerated({ sections: reading.facts.sections || null, passages: reading.vs.passages, style: extra.style ?? null });
-if (args.html) writeFileSync(args.html, renderReport(model));
-if (args.md) writeFileSync(args.md, renderMarkdown(model));
-if (args.json) writeFileSync(args.json, JSON.stringify(buildExport(model), null, 2));
+if (args.html) writeShared(args.html, renderReport(model));
+if (args.md) writeShared(args.md, renderMarkdown(model));
+if (args.json) writeShared(args.json, JSON.stringify(buildExport(model), null, 2));
 
 const c = model.counts;
 console.log(`url       ${reading.fetch.finalUrl}`);
